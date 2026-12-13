@@ -6,6 +6,11 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   quality-and-tests:
@@ -27,13 +32,25 @@ jobs:
           python-version: ${{ matrix.python-version }}
           cache: pip
 
-      - name: Install build backend, project, and quality/test tools
+      - name: Install build backend, extra_packages, and project from crisp.toml
         shell: bash
         run: |
-          python -m pip install --upgrade pip setuptools wheel
-          pip install --no-build-isolation --no-deps -e .
-          pip install "gen-desk-tools @ git+https://github.com/glnnlhmn/gen-desk-tools.git@v1.1.0"
-          pip install pydantic ruff mypy pytest pytest-cov radon hypothesis
+          python - <<'PY'
+          import pathlib, subprocess, sys, tomllib
+          cfg = tomllib.loads(pathlib.Path("crisp.toml").read_text(encoding="utf-8"))
+          inst = cfg.get("install", {})
+          subprocess.run([sys.executable, "-m", "pip", "install", "--upgrade", "pip", "setuptools", "wheel"], check=True)
+          extra_pkgs = inst.get("extra_packages", [])
+          if extra_pkgs:
+              subprocess.run([sys.executable, "-m", "pip", "install", *extra_pkgs], check=True)
+          extras = inst.get("extras", [])
+          target = f".[{','.join(extras)}]" if extras else "."
+          cmd = [sys.executable, "-m", "pip", "install"]
+          if inst.get("editable", True):
+              cmd.append("-e")
+          cmd.append(target)
+          subprocess.run(cmd, check=True)
+          PY
 
       - name: Check Ruff formatting
         shell: bash
@@ -47,10 +64,42 @@ jobs:
         shell: bash
         run: mypy src/ tests/
 
-      - name: Run pytest with branch coverage gate (95%)
+      - name: Run pytest with branch coverage gate from crisp.toml
         shell: bash
-        run: pytest --basetemp="${{ runner.temp }}/pytest_tmp" --cov=gen_desk_admin --cov-branch --cov-fail-under=95
+        run: |
+          python - <<'PY'
+          import pathlib, subprocess, sys, tomllib
+          cfg = tomllib.loads(pathlib.Path("crisp.toml").read_text(encoding="utf-8"))
+          q = cfg.get("quality", {})
+          cov_args = [f"--cov={m}" for m in q.get("cov_modules", ["gen_desk_admin"])]
+          fail_under = q.get("cov_fail_under", 95)
+          res = subprocess.run([
+              "pytest",
+              "--basetemp", f"{sys.prefix}/pytest_tmp",
+              *cov_args,
+              "--cov-branch",
+              f"--cov-fail-under={fail_under}",
+          ])
+          sys.exit(res.returncode)
+          PY
 
-      - name: Report Radon cyclomatic complexity baseline
+      - name: Enforce Radon cyclomatic complexity gate from crisp.toml
         shell: bash
-        run: radon cc src/gen_desk_admin -s -a -n C
+        run: |
+          python - <<'PY'
+          import pathlib, subprocess, sys, tomllib
+          grades = ["A", "B", "C", "D", "E", "F"]
+          cfg = tomllib.loads(pathlib.Path("crisp.toml").read_text(encoding="utf-8"))
+          q = cfg.get("quality", {})
+          max_grade = str(q.get("radon_max_grade", "C")).upper()
+          idx = grades.index(max_grade)
+          if idx + 1 < len(grades):
+              fail_min = grades[idx + 1]
+              paths = q.get("radon_paths", ["src/gen_desk_admin"])
+              res = subprocess.run(["radon", "cc", *paths, "-s", "-a", "-n", fail_min], capture_output=True, text=True, check=True)
+              out = res.stdout.strip()
+              if out:
+                  print(f"Radon Grade {fail_min}+ complexity violations detected:\n{out}", file=sys.stderr)
+                  sys.exit(1)
+              print(f"Radon CC gate passed: 0 Grade {fail_min}+ functions (max allowed: {max_grade}).")
+          PY
