@@ -1,0 +1,7 @@
+# Path: .gitmessage
+# <type>(<scope>): <imperative summary under 72 chars>
+# Types: feat | fix | refactor | test | docs | chore | ci
+#
+# - Why this change is needed and what was updated
+#
+# Closes #<issue_number>
