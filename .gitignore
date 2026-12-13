@@ -72,13 +72,7 @@ coverage.xml
 .ruff_cache/
 
 # ==============================================================================
-# 5. Interactive Notebooks (IPython / Jupyter)
-# ==============================================================================
-.ipynb_checkpoints/
-*-checkpoint.ipynb
-
-# ==============================================================================
-# 6. Environment Credentials & Security Secrets
+# 5. Environment Credentials & Security Secrets
 # ==============================================================================
 .env
 *.env
@@ -89,7 +83,7 @@ coverage.xml
 *.pfx
 
 # ==============================================================================
-# 7. Project Backups, Ephemeral Workspaces & Intake Staging
+# 6. Project Backups, Ephemeral Workspaces & Intake Staging
 # ==============================================================================
 *.bk
 *.bak
@@ -116,7 +110,7 @@ reports/*
 prompts/core/miplets/
 
 # ==============================================================================
-# 8. Production Data Store, Database & Baseline Setup Whitelist
+# 7. Production Data Store, Database & Baseline Setup Whitelist
 # ==============================================================================
 # Universal database file ignores (sqlite3 / temporary journals / locks)
 *.sqlite
