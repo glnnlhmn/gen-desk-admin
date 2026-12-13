@@ -1,0 +1,6 @@
+# Path: .github/ISSUE_TEMPLATE/config.yml
+blank_issues_enabled: false
+contact_links:
+  - name: GitHub Project #3 (Architecture Migration Plan)
+    url: https://github.com/users/glnnlhmn/projects/3
+    about: View cross-repo milestones, priorities, and active work items
