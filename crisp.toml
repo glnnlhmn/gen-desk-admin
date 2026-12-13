@@ -13,6 +13,7 @@ editable = true
 extras = ["dev"]
 extra_packages = [
   "gen-desk-tools @ git+https://github.com/glnnlhmn/gen-desk-tools.git@v1.1.0",
+  "genealogy-digital-archive @ git+https://github.com/glnnlhmn/gen-desk.git@main",
 ]
 
 [quality]
