@@ -1,0 +1,20 @@
+# Path: config/metrics.toml
+# ==============================================================================
+# Gen-Desk Admin Telemetry Configuration (gd-metrics)
+# Defines subsystem scopes, quality gates, and telemetry batch mappings.
+# ==============================================================================
+
+[telemetry]
+default_scopes = ["gen_desk_admin"]
+sync_sheets_by_default = false
+write_local_report = true
+
+[gates.coverage]
+gen_desk_admin = 95.0
+
+[[batches]]
+id = "Admin-Core"
+scope = "gen_desk_admin"
+tier = "Core"
+paths = ["src/gen_desk_admin"]
+test_paths = ["tests/test_gen_desk_admin"]

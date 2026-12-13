@@ -1,0 +1,9 @@
+# Path: config/readme_gen.toml
+# ==============================================================================
+# Gen-Desk Admin Subpackage README Manifest (gd-readme)
+# Governs AST-driven subpackage README.md generation under src/gen_desk_admin/.
+# ==============================================================================
+
+[readme_gen]
+package_root = "src/gen_desk_admin"
+preserve_root_readme = true

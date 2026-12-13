@@ -1,0 +1,113 @@
+# Path: pyproject.toml
+# ==============================================================================
+# Gen-Desk Admin (gen-desk-admin) - Project Configuration
+# Governs PEP 517/621 builds, runtime dependencies, test harnesses, and linters.
+# Canonical Workspace Root: G:/My Drive/gen-desk-admin
+# ==============================================================================
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gen-desk-admin"
+version = "0.1.0"
+description = "Administrative database provisioning and CLI record-loading utilities for Gen-Desk"
+readme = "README.md"
+requires-python = ">=3.13"
+authors = [
+    { name = "Glenn D. Lehman", email = "glnn.lhmn@gmail.com" }
+]
+dependencies = [
+    "pydantic>=2.6.0",
+]
+
+[project.scripts]
+
+[project.optional-dependencies]
+dev = [
+    "gen-desk-tools>=1.1.0,<1.2.0",
+    "pytest>=8.0.0",
+    "pytest-cov>=5.0.0",
+    "pytest-mock>=3.12.0",
+    "hypothesis>=6.100.0",
+    "ruff>=0.8.0",
+    "mypy>=1.8.0",
+    "radon>=6.0.0",
+]
+
+[tool.setuptools.package-dir]
+"" = "src"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["gen_desk_admin*"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+addopts = "-ra -q --basetemp=C:/gen_desk_local/gtemp/pytest_tmp --strict-markers --import-mode=importlib"
+testpaths = ["tests/test_gen_desk_admin"]
+pythonpath = ["src"]
+markers = [
+    "smoke: Fast sanity checks executed prior to commit (< 5s)",
+    "regression: Boundary, edge case, and defect tests verifying defensive rules",
+    "integration: Multi-component, filesystem, and external subprocess operations",
+    "unit: Isolated in-memory component tests with zero disk I/O",
+    "integrity: Whole-archive schema, enum parity, and manifest drift verification",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["src"]
+omit = ["tests/*", "*/__init__.py"]
+
+[tool.coverage.report]
+fail_under = 95
+precision = 2
+show_missing = true
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "@(abc\\.)?abstractmethod",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "UP", "B"]
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["gen_desk_admin", "gen_desk"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "lf"
+docstring-code-format = true
+
+[tool.mypy]
+python_version = "3.13"
+plugins = ["pydantic.mypy"]
+mypy_path = "src"
+explicit_package_bases = true
+ignore_missing_imports = true
+check_untyped_defs = true
+disallow_untyped_defs = false
+warn_return_any = true
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+show_error_codes = true
+pretty = true
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true
