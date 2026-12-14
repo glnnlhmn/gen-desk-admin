@@ -11,7 +11,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "gen-desk-admin"
-version = "0.1.0"
+version = "1.0.0"
 description = "Administrative database provisioning and CLI record-loading utilities for Gen-Desk"
 readme = "README.md"
 requires-python = ">=3.13"
@@ -24,6 +24,9 @@ dependencies = [
 ]
 
 [project.scripts]
+gd-init-db = "gen_desk_admin.create_dev_database:main"
+gd-load-locations = "gen_desk_admin.cli.load_locations:main"
+gd-load-setup = "gen_desk_admin.cli.load_setup:main"
 
 [project.optional-dependencies]
 dev = [
