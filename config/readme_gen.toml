@@ -1,9 +1,9 @@
 # Path: config/readme_gen.toml
-# ==============================================================================
-# Gen-Desk Admin Subpackage README Manifest (gd-readme)
-# Governs AST-driven subpackage README.md generation under src/gen_desk_admin/.
-# ==============================================================================
+# Auto-synced by gen_desk_tools.readme_gen (gd-readme --sync-manifest).
 
-[readme_gen]
-package_root = "src/gen_desk_admin"
-preserve_root_readme = true
+[[packages]]
+path = "src/gen_desk_admin/cli"
+title = "Package Documentation (src/gen_desk_admin/cli)"
+role = "Operational CLI orchestrators for bulk loading baseline and intake data into Gen-Desk."
+test_path = "tests/test_gen_desk_admin/test_cli"
+quality_gate = ">= 95.0% Statement & Branch Coverage"
