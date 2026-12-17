@@ -6,7 +6,8 @@ Operational Role:
     Resolves [tool.gen_desk.environments.<ENV>] settings from a target gen-desk
     workspace root via gen_desk.core.config.AppConfig.for_environment(), keeping
     configuration ownership centralized in gen-desk without duplicating TOML parsing
-    across provisioning and CLI modules.
+    across provisioning and CLI modules. Resolution is strictly read-only and does
+    not create directories on disk.
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ from typing import Any
 
 from gen_desk.core.config import AppConfig, DatabaseConfig
 
-__version__ = "1.0.0+build.1"
+__version__ = "1.0.0+build.2"
 
 __all__ = [
     "ResolvedEnvironmentConfig",
@@ -78,7 +79,6 @@ def resolve_environment_config(
     )
     raw_db_path = Path(app_cfg.database.db_path)
     db_path = raw_db_path.resolve() if raw_db_path.is_absolute() else (root / raw_db_path).resolve()
-    db_path.parent.mkdir(parents=True, exist_ok=True)
     db_config = app_cfg.database.model_copy(update={"db_path": db_path})
 
     return ResolvedEnvironmentConfig(
