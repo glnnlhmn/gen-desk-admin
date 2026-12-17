@@ -5,7 +5,8 @@ Provision and initialize Gen-Desk SQLite environment databases (DEV, TEST, STAGI
 Operational Role:
     Resolves environment database configurations from gen-desk's pyproject.toml via
     gen_desk_admin.config.resolve_environment_config(), optionally resets existing
-    database files and WAL/SHM sidecars when --reset is requested, enforces WAL
+    database files and WAL/SHM sidecars when --reset is requested, ensures the
+    target database parent directory exists prior to provisioning, enforces WAL
     concurrency PRAGMAs via DatabaseSessionManager, and executes modular analytical
     DDL migrations via SchemaManager.
 """
@@ -20,7 +21,7 @@ from gen_desk.db.schema.manager import SchemaManager
 from gen_desk.db.session import DatabaseSessionManager
 from gen_desk_admin.config import resolve_environment_config
 
-__version__ = "1.0.0+build.1"
+__version__ = "1.0.0+build.2"
 
 __all__ = [
     "build_parser",
@@ -66,6 +67,9 @@ def create_environment_database(
 
     if reset:
         _remove_existing_sqlite_files(db_path)
+
+    # Create parent directory only at provisioning time, not during read-only config resolution.
+    db_path.parent.mkdir(parents=True, exist_ok=True)
 
     session_mgr = DatabaseSessionManager(config=resolved.database_config)
     schema_mgr = SchemaManager(session_manager=session_mgr)
