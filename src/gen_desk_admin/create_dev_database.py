@@ -21,7 +21,7 @@ from gen_desk.db.schema.manager import SchemaManager
 from gen_desk.db.session import DatabaseSessionManager
 from gen_desk_admin.config import resolve_environment_config
 
-__version__ = "1.0.0+build.2"
+__version__ = "1.0.0+build.3"
 
 __all__ = [
     "build_parser",
@@ -31,14 +31,30 @@ __all__ = [
 
 
 def _remove_existing_sqlite_files(db_path: Path) -> None:
-    """Remove an existing SQLite database file and its WAL/SHM sidecars."""
+    """Remove existing SQLite WAL/SHM sidecars and database file.
+
+    Removes sidecars before the primary database file so a locked sidecar
+    leaves the primary database intact. Raises a contextual PermissionError
+    or OSError identifying the locked file path.
+    """
     for candidate in (
-        db_path,
         Path(f"{db_path}-wal"),
         Path(f"{db_path}-shm"),
+        db_path,
     ):
-        if candidate.exists():
+        if not candidate.exists():
+            continue
+        try:
             candidate.unlink()
+        except PermissionError as exc:
+            raise PermissionError(
+                f"Cannot remove locked SQLite file '{candidate}' during --reset. "
+                "Close any open database connections or pause Google Drive sync and retry."
+            ) from exc
+        except OSError as exc:
+            raise OSError(
+                f"Failed to remove SQLite file '{candidate}' during --reset: {exc}"
+            ) from exc
 
 
 def create_environment_database(
@@ -61,6 +77,7 @@ def create_environment_database(
     Raises:
         FileNotFoundError: If pyproject.toml does not exist in root_dir.
         KeyError: If target environment is not configured under [tool.gen_desk.environments].
+        PermissionError: If an existing SQLite, WAL, or SHM file is locked during reset.
     """
     resolved = resolve_environment_config(env_name=env_name, root_dir=root_dir)
     db_path = resolved.db_path

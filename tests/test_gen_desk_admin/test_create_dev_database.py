@@ -5,12 +5,14 @@ Unit and integration test suite for gen_desk_admin.create_dev_database and confi
 Operational Role:
     Verifies pyproject.toml environment resolution via resolve_environment_config(),
     end-to-end SQLite database initialization across all registered migrations,
-    --reset file and sidecar recreation, missing file/key error boundaries, and
-    CLI argument parsing achieving 100.00% statement and branch coverage.
+    --reset file and sidecar recreation, locked SQLite/WAL/SHM reset handling,
+    missing file/key error boundaries, and CLI argument parsing achieving 100.00%
+    statement and branch coverage.
 """
 
 from __future__ import annotations
 
+import errno
 import runpy
 import sqlite3
 import sys
@@ -31,7 +33,7 @@ from gen_desk_admin.create_dev_database import (
     main,
 )
 
-__version__ = "1.0.0+build.2"
+__version__ = "1.0.0+build.3"
 
 
 # ==============================================================================
@@ -95,15 +97,15 @@ def test_create_environment_database_end_to_end_and_reset(
             r[0]
             for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table';").fetchall()
         }
-    assert {
-        "schema_migrations",
-        "locations",
-        "sites",
-        "organizations",
-        "individuals",
-        "families",
-        "facts",
-    }.issubset(tables)
+        assert {
+            "schema_migrations",
+            "locations",
+            "sites",
+            "organizations",
+            "individuals",
+            "families",
+            "facts",
+        }.issubset(tables)
 
     # Create dummy -wal and -shm sidecars and re-run with reset=True to verify cleanup
     wal_sidecar = Path(f"{db_path}-wal")
@@ -138,6 +140,77 @@ timeout_seconds = 10.0
     )
     abs_result = create_environment_database(env_name="DEV", root_dir=sample_gda_workspace)
     assert abs_result == abs_target
+
+
+@pytest.mark.regression
+def test_create_environment_database_reset_locked_wal_preserves_db(
+    sample_gda_workspace: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Verify locked -wal sidecar raises contextual PermissionError and keeps .db intact."""
+    db_path = create_environment_database(env_name="DEV", root_dir=sample_gda_workspace)
+    wal_sidecar = Path(f"{db_path}-wal")
+    wal_sidecar.write_text("locked-wal", encoding="utf-8")
+
+    real_unlink = Path.unlink
+
+    def _fail_wal_unlink(self: Path, missing_ok: bool = False) -> None:
+        if self == wal_sidecar:
+            raise PermissionError(errno.EACCES, "sharing violation")
+        real_unlink(self, missing_ok=missing_ok)
+
+    monkeypatch.setattr(Path, "unlink", _fail_wal_unlink)
+
+    with pytest.raises(PermissionError, match=r"locked SQLite file .*gda_dev\.db-wal"):
+        create_environment_database(env_name="DEV", root_dir=sample_gda_workspace, reset=True)
+
+    assert db_path.exists()
+    assert wal_sidecar.exists()
+
+
+@pytest.mark.regression
+def test_create_environment_database_reset_locked_db_raises_permission_error(
+    sample_gda_workspace: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Verify locked primary .db file raises contextual PermissionError naming the file."""
+    db_path = create_environment_database(env_name="DEV", root_dir=sample_gda_workspace)
+    real_unlink = Path.unlink
+
+    def _fail_db_unlink(self: Path, missing_ok: bool = False) -> None:
+        if self == db_path:
+            raise PermissionError(errno.EACCES, "file in use")
+        real_unlink(self, missing_ok=missing_ok)
+
+    monkeypatch.setattr(Path, "unlink", _fail_db_unlink)
+
+    with pytest.raises(PermissionError, match=r"locked SQLite file .*gda_dev\.db"):
+        create_environment_database(env_name="DEV", root_dir=sample_gda_workspace, reset=True)
+
+    assert db_path.exists()
+
+
+@pytest.mark.regression
+def test_create_environment_database_reset_oserror_raises_contextual_oserror(
+    sample_gda_workspace: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Verify non-PermissionError OSError during reset raises contextual OSError."""
+    db_path = create_environment_database(env_name="DEV", root_dir=sample_gda_workspace)
+    shm_sidecar = Path(f"{db_path}-shm")
+    shm_sidecar.write_text("shm", encoding="utf-8")
+
+    real_unlink = Path.unlink
+
+    def _fail_shm_oserror(self: Path, missing_ok: bool = False) -> None:
+        if self == shm_sidecar:
+            raise OSError(errno.EIO, "I/O error")
+        real_unlink(self, missing_ok=missing_ok)
+
+    monkeypatch.setattr(Path, "unlink", _fail_shm_oserror)
+
+    with pytest.raises(OSError, match=r"Failed to remove SQLite file .*gda_dev\.db-shm"):
+        create_environment_database(env_name="DEV", root_dir=sample_gda_workspace, reset=True)
+
+    assert db_path.exists()
+    assert shm_sidecar.exists()
 
 
 @pytest.mark.regression
