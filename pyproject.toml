@@ -2,7 +2,7 @@
 # ==============================================================================
 # Gen-Desk Admin (gen-desk-admin) - Project Configuration
 # Governs PEP 517/621 builds, runtime dependencies, test harnesses, and linters.
-# Canonical Workspace Root: G:/My Drive/gen-desk-admin
+# Canonical Workspace Root: ${GEN_DESK_DEV_ROOT}/gen-desk-admin
 # ==============================================================================
 
 [build-system]
@@ -49,7 +49,7 @@ include = ["gen_desk_admin*"]
 
 [tool.pytest.ini_options]
 minversion = "8.0"
-addopts = "-ra -q --basetemp=C:/gen_desk_local/gtemp/pytest_tmp --strict-markers --import-mode=importlib"
+addopts = "-ra -q --strict-markers --import-mode=importlib"
 testpaths = ["tests/test_gen_desk_admin"]
 pythonpath = ["src"]
 markers = [
